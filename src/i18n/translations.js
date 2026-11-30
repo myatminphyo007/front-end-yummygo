@@ -1,5 +1,17 @@
 const translations = {
     en: {
+        "ranking.title": "All-Time Stamp Ranking",
+        "ranking.description": "Every stamp earned counts. Select a mascot to view its player's profile.",
+        "ranking.stamps": "Stamps earned",
+        "ranking.unnamedMascot": "Unnamed mascot",
+        "ranking.you": "You",
+        "ranking.yourRank": "Your rank",
+        "ranking.empty": "No stamps have been earned yet.",
+        "ranking.loadError": "Could not load the stamp ranking.",
+        "ranking.customerProfile": "Customer profile",
+        "ranking.profileMissing": "This customer profile could not be found.",
+        "ranking.profileError": "Could not load this profile.",
+
         // navbar
         "nav.home": "Home",
         "nav.stalls": "All Stalls",
@@ -517,6 +529,18 @@ const translations = {
     },
 
     ja: {
+        "ranking.title": "歴代スタンプランキング",
+        "ranking.description": "獲得したすべてのスタンプが対象です。マスコットを選ぶと、ユーザーのプロフィールが見られます。",
+        "ranking.stamps": "獲得スタンプ数",
+        "ranking.unnamedMascot": "名前のないマスコット",
+        "ranking.you": "あなた",
+        "ranking.yourRank": "あなたの順位",
+        "ranking.empty": "まだスタンプは獲得されていません。",
+        "ranking.loadError": "スタンプランキングを読み込めませんでした。",
+        "ranking.customerProfile": "ユーザープロフィール",
+        "ranking.profileMissing": "このプロフィールは見つかりませんでした。",
+        "ranking.profileError": "プロフィールを読み込めませんでした。",
+
         // navbar
         "nav.home": "ホーム",
         "nav.stalls": "屋台一覧",
@@ -1063,6 +1087,18 @@ const translations = {
     },
 
     my: {
+        "ranking.title": "စုစုပေါင်း တံဆိပ်အဆင့်သတ်မှတ်ချက်",
+        "ranking.description": "ရရှိခဲ့သော တံဆိပ်အားလုံးကို ရေတွက်ပါသည်။ ကစားသူ၏ ပရိုဖိုင်ကို ကြည့်ရန် မယ်စကော့ကို ရွေးပါ။",
+        "ranking.stamps": "ရရှိသော တံဆိပ်များ",
+        "ranking.unnamedMascot": "အမည်မရှိသေးသော မယ်စကော့",
+        "ranking.you": "သင်",
+        "ranking.yourRank": "သင့်အဆင့်",
+        "ranking.empty": "တံဆိပ်မရရှိသေးပါ။",
+        "ranking.loadError": "တံဆိပ်အဆင့်များကို မဖွင့်နိုင်ပါ။",
+        "ranking.customerProfile": "ဖောက်သည်ပရိုဖိုင်",
+        "ranking.profileMissing": "ဤပရိုဖိုင်ကို ရှာမတွေ့ပါ။",
+        "ranking.profileError": "ဤပရိုဖိုင်ကို မဖွင့်နိုင်ပါ။",
+
         // navbar
         "nav.home": "ပင်မစာမျက်နှာ",
         "nav.stalls": "ဆိုင်များအားလုံး",
@@ -1604,6 +1640,18 @@ const translations = {
     },
 
     ko: {
+        "ranking.title": "역대 스탬프 순위",
+        "ranking.description": "획득한 스탬프가 모두 집계됩니다. 마스코트를 선택하면 사용자의 프로필을 볼 수 있습니다.",
+        "ranking.stamps": "획득한 스탬프",
+        "ranking.unnamedMascot": "이름 없는 마스코트",
+        "ranking.you": "나",
+        "ranking.yourRank": "내 순위",
+        "ranking.empty": "아직 획득한 스탬프가 없습니다.",
+        "ranking.loadError": "스탬프 순위를 불러오지 못했습니다.",
+        "ranking.customerProfile": "사용자 프로필",
+        "ranking.profileMissing": "이 프로필을 찾을 수 없습니다.",
+        "ranking.profileError": "프로필을 불러오지 못했습니다.",
+
         // navbar
         "nav.home": "홈",
         "nav.stalls": "전체 부스",

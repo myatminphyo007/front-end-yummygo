@@ -337,7 +337,13 @@ export default function ShopDetail() {
                                         <span className="review-who">
                                             <Avatar src={petLooks[r.user?._id]?.profileImage} name={r.user?.name} size={48} />
                                             <span className="review-nameline">
+                                            {isCustomer && r.user?._id ? (
+                                                <Link className="review-profile-link" to={`/customers/${r.user._id}`}>
+                                                    <strong>{r.user.name}</strong>
+                                                </Link>
+                                            ) : (
                                                 <strong>{r.user?.name}</strong>
+                                            )}
                                                 {petLooks[r.user?._id] && <PetFace look={petLooks[r.user._id]} size={30} />}
                                             </span>
                                         </span>

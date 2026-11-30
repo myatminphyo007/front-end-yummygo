@@ -33,7 +33,10 @@ export default function Stamps() {
         <div className="container">
             <div className="section-title">
                 <h2>{t("stamps.title")}</h2>
-                <Link className="btn outline small" to="/stalls">{t("res.find")}</Link>
+                <div className="stamp-page-actions">
+                    <Link className="btn outline small" to="/stalls">{t("res.find")}</Link>
+                    <Link className="btn small" to="/stamp-ranking">{t("ranking.title")}</Link>
+                </div>
             </div>
 
             <p className="muted">{t("stamps.subtitle")}</p>

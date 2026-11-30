@@ -14,6 +14,8 @@ import Register from "./pages/Register"
 import ForgotPassword from "./pages/ForgotPassword"
 import MyReservations from "./pages/MyReservations"
 import Stamps from "./pages/Stamps"
+import StampLeaderboard from "./pages/StampLeaderboard"
+import CustomerProfile from "./pages/CustomerProfile"
 import Profile from "./pages/Profile"
 import OwnerDashboard from "./pages/OwnerDashboard"
 import Admin from "./pages/Admin"
@@ -69,6 +71,24 @@ export default function App() {
                         element={
                             <ProtectedRoute role="customer">
                                 <Stamps />
+                            </ProtectedRoute>
+                        }
+                    />
+                    <Route
+                        path="/stamp-ranking"
+                        element={
+                            <ProtectedRoute role="customer">
+                                <BackButton to="/stamps" labelKey="nav.stamps" />
+                                <StampLeaderboard />
+                            </ProtectedRoute>
+                        }
+                    />
+                    <Route
+                        path="/customers/:id"
+                        element={
+                            <ProtectedRoute role="customer">
+                                <BackButton to="/stamp-ranking" labelKey="ranking.title" />
+                                <CustomerProfile />
                             </ProtectedRoute>
                         }
                     />

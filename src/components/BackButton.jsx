@@ -1,12 +1,12 @@
 import { Link, useNavigate } from "react-router-dom"
 import { useLang } from "../context/LanguageContext"
 
-export default function BackButton() {
+export default function BackButton({ to, labelKey = "nav.stalls" }) {
     const navigate = useNavigate()
     const { t } = useLang()
 
     // React Router starts its history index at zero on a direct entry.
-    const canGoBack = window.history.state?.idx > 0
+    const canGoBack = !to && window.history.state?.idx > 0
 
     return (
         <div className="container page-back">
@@ -15,8 +15,8 @@ export default function BackButton() {
                     ← {t("common.back")}
                 </button>
             ) : (
-                <Link className="btn outline small" to="/stalls" replace>
-                    ← {t("nav.stalls")}
+                <Link className="btn outline small" to={to ?? "/stalls"} replace={!to}>
+                    ← {t(labelKey)}
                 </Link>
             )}
         </div>
