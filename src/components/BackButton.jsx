@@ -1,19 +1,24 @@
-import { useNavigate } from "react-router-dom"
+import { Link, useNavigate } from "react-router-dom"
 import { useLang } from "../context/LanguageContext"
 
-// goes back one page; if there is no page to go back to, goes to `fallback`
-export default function BackButton({ fallback = "/stalls" }) {
+export default function BackButton() {
     const navigate = useNavigate()
     const { t } = useLang()
 
-    const goBack = () => {
-        if (window.history.length > 1) navigate(-1)
-        else navigate(fallback)
-    }
+    // React Router starts its history index at zero on a direct entry.
+    const canGoBack = window.history.state?.idx > 0
 
     return (
-        <button type="button" className="btn outline small" onClick={goBack}>
-            ← {t("common.back")}
-        </button>
+        <div className="container page-back">
+            {canGoBack ? (
+                <button type="button" className="btn outline small" onClick={() => navigate(-1)}>
+                    ← {t("common.back")}
+                </button>
+            ) : (
+                <Link className="btn outline small" to="/stalls" replace>
+                    ← {t("nav.stalls")}
+                </Link>
+            )}
+        </div>
     )
 }

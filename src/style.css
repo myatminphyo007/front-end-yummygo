@@ -96,6 +96,9 @@
     padding: 50px 22px;
   }
 
+  .page-back { padding-bottom: 16px; }
+  .page-back + .container { padding-top: 0; }
+
   .section-title {
     display: flex;
     justify-content: space-between;

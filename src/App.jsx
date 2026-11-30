@@ -2,6 +2,7 @@ import { Routes, Route } from "react-router-dom"
 import { useEffect } from "react"
 import initFx from "./utils/fx"
 import Navbar from "./components/Navbar"
+import BackButton from "./components/BackButton"
 import WakeBanner from "./components/WakeBanner"
 import Footer from "./components/Footer"
 import ProtectedRoute from "./components/ProtectedRoute"
@@ -33,7 +34,15 @@ export default function App() {
                     <Route path="/" element={<Home />} />
                     <Route path="/stalls" element={<Stalls />} />
                     <Route path="/festival/:id" element={<FestivalPage />} />
-                    <Route path="/shop/:id" element={<ShopDetail />} />
+                    <Route
+                        path="/shop/:id"
+                        element={
+                            <>
+                                <BackButton />
+                                <ShopDetail />
+                            </>
+                        }
+                    />
                     <Route path="/favorites" element={<Favorites />} />
                     <Route path="/login" element={<Login />} />
                     <Route path="/register" element={<Register />} />
