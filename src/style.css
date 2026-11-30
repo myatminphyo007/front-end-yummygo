@@ -1154,8 +1154,7 @@
   .grid > *:hover img { transform: scale(1.07); }
 
   /* ===== navbar glass after scroll ===== */
-  header, .navbar { transition: background 0.3s, box-shadow 0.3s; }
-  body.scrolled header,
+  .navbar { transition: background 0.3s, box-shadow 0.3s; }
   body.scrolled .navbar {
       background: rgba(255, 255, 255, 0.72) !important;
       backdrop-filter: blur(14px) saturate(160%);
@@ -1225,8 +1224,7 @@
       padding-bottom: 8px;
   }
   /* navbar back to normal */
-  body.scrolled .navbar,
-  body.scrolled header {
+  body.scrolled .navbar {
       background: #fff !important;
       backdrop-filter: none !important;
       -webkit-backdrop-filter: none !important;
@@ -1938,8 +1936,7 @@
   .navbar {
       transition: padding 0.25s ease, box-shadow 0.25s ease, margin 0.25s ease !important;
   }
-  body.scrolled .navbar,
-  body.scrolled header {
+  body.scrolled .navbar {
       padding-top: 8px !important;
       padding-bottom: 8px !important;
       margin-bottom: 12px !important;   /* 6px + 6px lost, given back */
@@ -2217,16 +2214,16 @@
 
 /* ---------- All-time stamp ranking and customer profiles ---------- */
 .stamp-page-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.stamp-ranking-heading h1 { margin: 0; color: var(--wine); font-size: 30px; }
+.stamp-ranking-heading p { margin: 8px 0 0; }
 .stamp-ranking {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 12px;
     list-style: none;
     padding: 0;
     margin: 24px 0;
 }
-.stamp-ranking > li { grid-column: 1 / -1; }
-.stamp-ranking > li:nth-child(-n + 3) { grid-column: auto; }
+.stamp-ranking-more { text-align: center; }
 .stamp-rank-entry {
     display: grid;
     grid-template-columns: 42px 64px minmax(0, 1fr) auto;
@@ -2251,22 +2248,18 @@
 .stamp-rank-score { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; font-size: 13px; }
 .stamp-rank-score img { width: 20px; height: 20px; object-fit: contain; }
 .stamp-rank-score strong { font-size: 19px; font-variant-numeric: tabular-nums; }
-.stamp-ranking > li:nth-child(-n + 3) .stamp-rank-entry {
-    grid-template-columns: 1fr;
+.stamp-ranking-mine { max-width: 340px; margin: 18px auto 24px; text-align: center; }
+.stamp-ranking-mine h3 { margin: 0 0 10px; }
+.stamp-ranking-mine .stamp-rank-entry {
+    grid-template-columns: minmax(0, 1fr);
     justify-items: center;
-    align-content: start;
     gap: 10px;
     padding: 18px;
-    text-align: center;
-}
-.stamp-ranking > li:nth-child(-n + 3) .stamp-rank-art { height: clamp(110px, 18vw, 184px); }
-.stamp-ranking > li:nth-child(-n + 3) .stamp-rank-score { justify-content: center; }
-.stamp-ranking > li:first-child .stamp-rank-entry {
     border-color: var(--rose);
     background: var(--blush);
 }
-.stamp-ranking-mine { margin: 28px 0; }
-.stamp-ranking-mine h3 { margin: 0 0 10px; }
+.stamp-ranking-mine .stamp-rank-art { height: clamp(136px, 22vw, 184px); }
+.stamp-ranking-mine .stamp-rank-score { justify-content: center; }
 .review-profile-link { text-decoration: underline; text-underline-offset: 3px; }
 .customer-profile {
     display: grid;
@@ -2291,11 +2284,10 @@
 .customer-profile-detail p { margin: 0 0 12px; }
 .customer-profile-detail .btn { margin-top: 14px; }
 @media (max-width: 580px) {
-    .stamp-ranking, .customer-profile { grid-template-columns: 1fr; }
-    .stamp-ranking > li:nth-child(-n + 3) .stamp-rank-entry { padding: 14px; }
     .stamp-rank-entry { grid-template-columns: 30px 44px minmax(0, 1fr) auto; gap: 8px; padding: 10px; }
     .stamp-rank-art { height: 48px; }
     .stamp-rank-score { gap: 4px; }
     .stamp-rank-score span { flex-basis: 100%; }
-    .customer-profile { gap: 18px; }
+    .stamp-ranking-mine .stamp-rank-score span { flex-basis: auto; }
+    .customer-profile { grid-template-columns: 1fr; gap: 18px; }
 }
