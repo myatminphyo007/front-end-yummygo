@@ -531,7 +531,7 @@ const translations = {
     },
 
     ja: {
-        "ranking.title": "歴代スタンプランキング",
+        "ranking.title": "マスコットランキング",
         "ranking.description": "獲得したすべてのスタンプが対象です。マスコットを選ぶと、ユーザーのプロフィールが見られます。",
         "ranking.stamps": "獲得スタンプ数",
         "ranking.unnamedMascot": "名前のないマスコット",
