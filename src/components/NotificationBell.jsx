@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom"
 import api from "../api/axios"
 import { useLang } from "../context/LanguageContext"
 import useRefreshData from "../utils/useRefreshData"
+import { refreshNotificationLinks } from "../utils/useNotificationRefresh"
 
 // "2 min ago" style text
 const timeAgo = (dateString, t) => {
@@ -18,10 +19,24 @@ export default function NotificationBell() {
     const { t } = useLang()
     const navigate = useNavigate()
     const { data, refresh: load } = useRefreshData((config) =>
-        api.get("/notifications", config).then(({ data }) => data), { interval: 15_000 })
+        api.get("/notifications", config).then(({ data }) => data), { interval: 15_000, topic: "notifications" })
     const { list = [], unread = 0 } = data ?? {}
     const [open, setOpen] = useState(false)
     const boxRef = useRef(null)
+    const previousIds = useRef(new Set())
+
+    useEffect(() => {
+        if (!data) return
+
+        const links = new Set()
+        const ids = new Set()
+        for (const notification of data.list) {
+            ids.add(notification._id)
+            if (notification.link && !previousIds.current.has(notification._id)) links.add(notification.link)
+        }
+        previousIds.current = ids
+        refreshNotificationLinks([...links])
+    }, [data])
 
     // close when clicking outside
     useEffect(() => {
@@ -38,7 +53,10 @@ export default function NotificationBell() {
             await api.put(`/notifications/${n._id}/read`).catch(() => {})
             load()
         }
-        if (n.link) navigate(n.link)
+        if (n.link) {
+            refreshNotificationLinks([n.link])
+            navigate(n.link)
+        }
     }
 
     const readAll = async () => {

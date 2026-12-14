@@ -4,6 +4,7 @@ import api from "../api/axios"
 import { useToast } from "../context/ToastContext"
 import { useLang } from "../context/LanguageContext"
 import useRefreshData from "../utils/useRefreshData"
+import useNotificationRefresh from "../utils/useNotificationRefresh"
 
 const FILTERS = ["pending", "offered", "approved", "completed", "noshow", "declined", "cancelled", "all"]
 const OPEN = ["pending", "approved", "offered"]
@@ -21,6 +22,7 @@ export default function RequestManager() {
     const navigate = useNavigate()
     const { data: list = [], refresh: load } = useRefreshData((config) =>
         api.get("/reservations/shop", config).then(({ data }) => data))
+    useNotificationRefresh("/owner", load)
     const [filter, setFilter] = useState("pending")
     const [code, setCode] = useState("")
 

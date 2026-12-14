@@ -20,7 +20,7 @@ async function load(signal) {
 
 function subscribe(notify) {
     listeners.add(notify)
-    if (!watcher) watcher = startVisibleRefresh(load)
+    if (!watcher) watcher = startVisibleRefresh(load, { topic: "availability" })
     return () => {
         listeners.delete(notify)
         if (listeners.size) return

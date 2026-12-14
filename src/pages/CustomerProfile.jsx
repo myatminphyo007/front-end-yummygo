@@ -12,7 +12,7 @@ export default function CustomerProfile() {
     const { user } = useAuth()
     const { lang, t } = useLang()
     const { data: customer, loading, error } = useRefreshData((config) =>
-        api.get(`/pet/customers/${encodeURIComponent(id)}`, config).then(({ data }) => data), { key: id })
+        api.get(`/pet/customers/${encodeURIComponent(id)}`, config).then(({ data }) => data), { key: id, topic: "mascots" })
     const errorKey = error?.response?.status === 404 ? "ranking.profileMissing" : "ranking.profileError"
     const isMine = id === user?._id
 

@@ -1,6 +1,7 @@
 import { Routes, Route } from "react-router-dom"
 import { useEffect } from "react"
 import initFx from "./utils/fx"
+import useLiveUpdates from "./utils/useLiveUpdates"
 import Navbar from "./components/Navbar"
 import BackButton from "./components/BackButton"
 import WakeBanner from "./components/WakeBanner"
@@ -26,6 +27,7 @@ import Favorites from "./pages/Favorites"
 
 export default function App() {
     useEffect(() => initFx(), [])
+    useLiveUpdates()
 
     return (
         <>

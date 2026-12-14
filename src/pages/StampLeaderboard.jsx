@@ -42,7 +42,7 @@ export default function StampLeaderboard() {
         } catch {
             if (!signal.aborted) setResult((previous) => previous ?? { error: true })
         }
-    })
+    }, { topic: "mascots", paused: loadingMore })
 
     const loadMore = async () => {
         const cursor = result?.data?.nextCursor

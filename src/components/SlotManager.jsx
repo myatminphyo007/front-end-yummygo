@@ -9,7 +9,7 @@ export default function SlotManager({ shop }) {
     const { showToast } = useToast()
     const { t } = useLang()
     const { data: slots = [], refresh: load } = useRefreshData((config) =>
-        api.get(`/slots/shop/${shop._id}`, config).then(({ data }) => data), { key: shop._id })
+        api.get(`/slots/shop/${shop._id}`, config).then(({ data }) => data), { key: shop._id, topic: "availability" })
     const [form, setForm] = useState({ date: "", time: "", capacity: 4 })
     const [error, setError] = useState("")
 

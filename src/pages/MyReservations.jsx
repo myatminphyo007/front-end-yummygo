@@ -7,6 +7,7 @@ import { useLang } from "../context/LanguageContext"
 import TakoLoader from "../components/TakoLoader"
 import PetFace from "../components/PetFace"
 import useRefreshData from "../utils/useRefreshData"
+import useNotificationRefresh from "../utils/useNotificationRefresh"
 
 const ACTIVE = ["pending", "approved", "offered"]
 
@@ -46,6 +47,7 @@ export default function MyReservations() {
     const [openQr, setOpenQr] = useState(null)
     const { data: list = [], loading, error, refresh: load } = useRefreshData((config) =>
         api.get("/reservations/my", config).then(({ data }) => data))
+    useNotificationRefresh("/my-reservations", load)
     const { data: pet } = useRefreshData((config) => api.get("/pet", config).then(({ data }) => data))
 
     const handleCancel = async (id) => {

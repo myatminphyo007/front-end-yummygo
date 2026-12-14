@@ -10,6 +10,7 @@ export default function usePetLooks(ids) {
         api.get("/pet/looks", { ...config, params: { ids: key } }).then(({ data }) => data), {
         key: `${user?._id ?? user?.id}:${key}`,
         paused: !user || !key,
+        topic: "mascots",
     })
     return data ?? {}
 }

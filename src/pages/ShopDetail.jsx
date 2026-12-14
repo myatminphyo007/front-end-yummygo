@@ -30,7 +30,7 @@ export default function ShopDetail() {
             api.get(`/reviews/shop/${shopId}`, config),
         ])
         return { shop: shop.data, menu: menu.data, slots: slots.data, reviews: reviews.data }
-    }, { key: id })
+    }, { key: id, topic: "availability" })
     const { shop, menu = [], slots = [], reviews = [] } = data ?? {}
     const petLooks = usePetLooks(reviews.map((r) => r.user?._id))
 

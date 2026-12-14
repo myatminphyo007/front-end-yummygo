@@ -1,7 +1,7 @@
 import { useState } from "react"
 import useVisibleRefresh from "./useVisibleRefresh"
 
-export default function useRefreshData(load, { key, paused, interval } = {}) {
+export default function useRefreshData(load, { key, paused, interval, topic } = {}) {
     const [result, setResult] = useState(null)
     const current = result?.key === key ? result : null
 
@@ -15,7 +15,7 @@ export default function useRefreshData(load, { key, paused, interval } = {}) {
             const unavailable = status === 401 || status === 403 || status === 404
             if (current?.data === undefined || unavailable) setResult({ key, error })
         }
-    }, { key, paused, interval })
+    }, { key, paused, interval, topic })
 
     return { data: current?.data, error: current?.error, loading: !current, refresh }
 }
