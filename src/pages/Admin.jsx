@@ -1,24 +1,20 @@
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import api from "../api/axios"
 import { useToast } from "../context/ToastContext"
 import { useLang } from "../context/LanguageContext"
 import mapLink from "../utils/mapLink"
+import useRefreshData from "../utils/useRefreshData"
 
 const EMPTY = { name: "", place: "", startDate: "", endDate: "", description: "", mapLocation: "" }
 
 export default function Admin() {
     const { showToast } = useToast()
     const { t } = useLang()
-    const [festivals, setFestivals] = useState([])
+    const { data: festivals = [], refresh: load } = useRefreshData((config) =>
+        api.get("/festivals", config).then(({ data }) => data))
     const [form, setForm] = useState(EMPTY)
     const [editingId, setEditingId] = useState(null)
     const [error, setError] = useState("")
-
-    const load = () => api.get("/festivals").then((res) => setFestivals(res.data))
-
-    useEffect(() => {
-        load()
-    }, [])
 
     const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value })
 

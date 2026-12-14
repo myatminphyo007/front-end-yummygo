@@ -6,6 +6,7 @@ import { useToast } from "../context/ToastContext"
 import { useLang } from "../context/LanguageContext"
 import TakoLoader from "../components/TakoLoader"
 import PetFace from "../components/PetFace"
+import useRefreshData from "../utils/useRefreshData"
 
 const ACTIVE = ["pending", "approved", "offered"]
 
@@ -30,7 +31,7 @@ function Countdown({ until, onDone }) {
             }
         }, 1000)
         return () => clearInterval(timer)
-    }, [until])
+    }, [until, onDone])
 
     const total = Math.max(0, Math.floor(left / 1000))
     const mm = String(Math.floor(total / 60)).padStart(2, "0")
@@ -42,23 +43,10 @@ function Countdown({ until, onDone }) {
 export default function MyReservations() {
     const { showToast } = useToast()
     const { t } = useLang()
-    const [list, setList] = useState([])
-    const [loading, setLoading] = useState(true)
-    const [error, setError] = useState("")
     const [openQr, setOpenQr] = useState(null)
-    const [pet, setPet] = useState(null) // my own mascot, shown on every ticket
-
-    const load = () =>
-        api
-            .get("/reservations/my")
-            .then((res) => setList(res.data))
-            .catch(() => setError("Could not load your reservations"))
-            .finally(() => setLoading(false))
-
-    useEffect(() => {
-        load()
-        api.get("/pet").then((res) => setPet(res.data)).catch(() => {})
-    }, [])
+    const { data: list = [], loading, error, refresh: load } = useRefreshData((config) =>
+        api.get("/reservations/my", config).then(({ data }) => data))
+    const { data: pet } = useRefreshData((config) => api.get("/pet", config).then(({ data }) => data))
 
     const handleCancel = async (id) => {
         if (!window.confirm(t("res.confirmCancel"))) return
@@ -141,7 +129,7 @@ export default function MyReservations() {
                 </div>
             </div>
 
-            {error && <p className="error-text">{error}</p>}
+            {error && <p className="error-text">Could not load your reservations</p>}
 
             {list.length === 0 ? (
                 <div className="empty">{t("res.none")}</div>

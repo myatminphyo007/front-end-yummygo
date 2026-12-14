@@ -9,8 +9,7 @@ let pending = 0
 let timer = null
 
 const startTrack = (config) => {
-    // photo uploads are slow on purpose, so they do not count
-    if (config.data instanceof FormData) return
+    if (config.background || config.data instanceof FormData) return
     config.__tracked = true
     pending++
     if (pending === 1) {
@@ -33,6 +32,7 @@ const endTrack = (config) => {
 api.interceptors.request.use((config) => {
     const token = localStorage.getItem("token")
     if (token) config.headers.Authorization = `Bearer ${token}`
+    if (config.background && !config.timeout) config.timeout = 20_000
     startTrack(config)
     return config
 })

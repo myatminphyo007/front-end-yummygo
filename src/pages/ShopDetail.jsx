@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useRef, useState } from "react"
 import { Link, useParams } from "react-router-dom"
 import api from "../api/axios"
 import { useAuth } from "../context/AuthContext"
@@ -11,6 +11,7 @@ import mapLink from "../utils/mapLink"
 import { dateOnly, festivalRange, isEnded } from "../utils/festivalDates"
 import PetFace, { Avatar } from "../components/PetFace"
 import usePetLooks from "../utils/usePetLooks"
+import useRefreshData from "../utils/useRefreshData"
 
 const MAX_REVIEW_PHOTOS = 3
 
@@ -20,12 +21,18 @@ export default function ShopDetail() {
     const { showToast } = useToast()
     const { t } = useLang()
 
-    const [shop, setShop] = useState(null)
-    const [menu, setMenu] = useState([])
-    const [slots, setSlots] = useState([])
-    const [reviews, setReviews] = useState([])
+    const { data, loading, refresh: loadAll } = useRefreshData(async (config) => {
+        const shopId = encodeURIComponent(id)
+        const [shop, menu, slots, reviews] = await Promise.all([
+            api.get(`/shops/${shopId}`, config),
+            api.get(`/menu/shop/${shopId}`, config),
+            api.get(`/slots/shop/${shopId}`, config),
+            api.get(`/reviews/shop/${shopId}`, config),
+        ])
+        return { shop: shop.data, menu: menu.data, slots: slots.data, reviews: reviews.data }
+    }, { key: id })
+    const { shop, menu = [], slots = [], reviews = [] } = data ?? {}
     const petLooks = usePetLooks(reviews.map((r) => r.user?._id))
-    const [loading, setLoading] = useState(true)
 
     // reservation form
     const [mode, setMode] = useState("slot")
@@ -54,26 +61,6 @@ export default function ShopDetail() {
     const [zoomImg, setZoomImg] = useState("")
 
     const isCustomer = user?.role === "customer"
-
-    const loadAll = useCallback(() => {
-        return Promise.all([
-            api.get(`/shops/${id}`),
-            api.get(`/menu/shop/${id}`),
-            api.get(`/slots/shop/${id}`),
-            api.get(`/reviews/shop/${id}`),
-        ]).then(([shopResponse, menuResponse, slotsResponse, reviewsResponse]) => {
-            setShop(shopResponse.data)
-            setMenu(menuResponse.data)
-            setSlots(slotsResponse.data)
-            setReviews(reviewsResponse.data)
-        })
-    }, [id])
-
-    useEffect(() => {
-        loadAll()
-            .catch(() => setShop(null))
-            .finally(() => setLoading(false))
-    }, [loadAll])
 
     const changeQty = (itemId, delta) => {
         setCart((prev) => {
@@ -115,9 +102,9 @@ export default function ShopDetail() {
                 data = res.data
                 when = `${reqDate} ${reqTime}`
             } else {
-                if (!slotId) return setBookError(t("shop.chooseSlot"))
-
                 const picked = slots.find((s) => s._id === slotId)
+                if (!picked) return setBookError(t("shop.chooseSlot"))
+                if (picked.full) return setBookError(t("shop.full"))
                 const res = await api.post("/reservations", {
                     slotId,
                     people: Number(people),
@@ -125,7 +112,7 @@ export default function ShopDetail() {
                     items: orderItems,
                 })
                 data = res.data
-                when = picked ? `${picked.date} ${picked.time}` : ""
+                when = `${picked.date} ${picked.time}`
             }
 
             setSuccess({ code: data.code, shopName: shop.name, when })
@@ -137,6 +124,7 @@ export default function ShopDetail() {
             loadAll()
         } catch (err) {
             setBookError(err.response?.data?.message || "Reservation failed")
+            loadAll()
         }
     }
 

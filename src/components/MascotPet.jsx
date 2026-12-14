@@ -1,12 +1,13 @@
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { Link } from "react-router-dom"
 import api from "../api/axios"
 import { useAuth } from "../context/AuthContext"
 import { useLang } from "../context/LanguageContext"
 import { useToast } from "../context/ToastContext"
 
-import PetFace, { Pic } from "./PetFace"
+import { Pic } from "./PetFace"
 import { adultSrc, artSrc, outfitSrc, thumbPos } from "../utils/petArt"
+import useVisibleRefresh from "../utils/useVisibleRefresh"
 
 function Lock() {
     return (
@@ -23,48 +24,44 @@ export default function MascotPet({ compact = false }) {
     const { showToast } = useToast()
 
     const [pet, setPet] = useState(null)
-    const [nameInput, setNameInput] = useState("")
+    const [nameInput, setNameInput] = useState(null)
     const [renaming, setRenaming] = useState(false)
     const [saving, setSaving] = useState(false)
     const [queue, setQueue] = useState([]) // celebrations waiting to be shown
 
-    useEffect(() => {
-        api.get("/pet")
-            .then((res) => {
-                const p = res.data
-                setPet(p)
-                setNameInput(p.name)
+    useVisibleRefresh(async (signal) => {
+        try {
+            const { data: p } = await api.get("/pet", { signal, background: Boolean(pet) })
+            if (signal.aborted) return
+            setPet(p)
 
-                // the small card on the home page never uses up the celebrations
-                if (compact) return
+            // The compact card leaves celebrations for the stamp book.
+            if (compact) return
 
-                try {
-                    const id = user?._id || user?.id || "me"
-                    const stageKey = `yg-pet-stage-${id}`
-                    const outfitKey = `yg-pet-outfits-${id}`
-                    const list = []
+            const id = user?._id || user?.id || "me"
+            const stageKey = `yg-pet-stage-${id}`
+            const outfitKey = `yg-pet-outfits-${id}`
+            const list = []
 
-                    const seenStage = localStorage.getItem(stageKey)
-                    if (seenStage !== null && p.stageIndex > Number(seenStage)) {
-                        list.push({ kind: "stage" })
-                    }
+            const seenStage = localStorage.getItem(stageKey)
+            if (seenStage !== null && p.stageIndex > Number(seenStage)) {
+                list.push({ kind: "stage" })
+            }
 
-                    const seenOutfits = JSON.parse(localStorage.getItem(outfitKey) || "null")
-                    if (Array.isArray(seenOutfits)) {
-                        p.unlockedKeys
-                            .filter((k) => !seenOutfits.includes(k))
-                            .forEach((k) => list.push({ kind: "outfit", key: k }))
-                    }
+            const seenOutfits = JSON.parse(localStorage.getItem(outfitKey) || "null")
+            if (Array.isArray(seenOutfits)) {
+                p.unlockedKeys
+                    .filter((k) => !seenOutfits.includes(k))
+                    .forEach((k) => list.push({ kind: "outfit", key: k }))
+            }
 
-                    localStorage.setItem(stageKey, String(p.stageIndex))
-                    localStorage.setItem(outfitKey, JSON.stringify(p.unlockedKeys))
-                    setQueue(list)
-                } catch {
-                    /* private mode: no celebration */
-                }
-            })
-            .catch(() => {})
-    }, [])
+            localStorage.setItem(stageKey, String(p.stageIndex))
+            localStorage.setItem(outfitKey, JSON.stringify(p.unlockedKeys))
+            if (list.length) setQueue((pending) => [...pending, ...list])
+        } catch {
+            // Keep the current mascot if the request or local storage is unavailable.
+        }
+    }, { poll: !compact, paused: saving })
 
     if (!pet) return null
 
@@ -73,13 +70,15 @@ export default function MascotPet({ compact = false }) {
     const needsChoice = isAdult && !pet.gender
     const canWear = isAdult && !!pet.gender
     const unlockedCount = pet.unlockedKeys.length
+    const draftName = nameInput ?? pet.name
 
     const save = async (body, okText) => {
+        if (saving) return
         setSaving(true)
         try {
             const res = await api.put("/pet", body)
             setPet(res.data)
-            setNameInput(res.data.name)
+            setNameInput(null)
             setRenaming(false)
             if (okText) showToast(okText)
         } catch (err) {
@@ -91,8 +90,8 @@ export default function MascotPet({ compact = false }) {
 
     const saveName = (e) => {
         e.preventDefault()
-        if (!nameInput.trim()) return
-        save({ name: nameInput }, t("pet.saved"))
+        if (!draftName.trim()) return
+        save({ name: draftName }, t("pet.saved"))
     }
 
     // progress: to the next stage, and after that, outfits collected
@@ -127,7 +126,7 @@ export default function MascotPet({ compact = false }) {
     }
 
     /* ---------- full card (stamp page) ---------- */
-    const asking = !pet.name || renaming
+    const asking = !pet.name || renaming || nameInput !== null
     let sayKey = isAdult ? `pet.say.adult.${pet.gender || "boy"}` : `pet.say.${pet.stage}`
     if (pet.mood === "sleepy") sayKey = "pet.say.sleepy"
     if (pet.mood === "happy") sayKey = "pet.say.happy"
@@ -153,14 +152,14 @@ export default function MascotPet({ compact = false }) {
                             <label>
                                 {t("pet.nameAsk")}
                                 <input
-                                    value={nameInput}
+                                    value={draftName}
                                     onChange={(e) => setNameInput(e.target.value)}
                                     placeholder={t("pet.namePlaceholder")}
                                     maxLength={12}
                                     autoFocus={renaming}
                                 />
                             </label>
-                            <button className="btn small" type="submit" disabled={saving || !nameInput.trim()}>
+                            <button className="btn small" type="submit" disabled={saving || !draftName.trim()}>
                                 {t("pet.save")}
                             </button>
                         </form>

@@ -1,22 +1,15 @@
-import { useEffect, useState } from "react"
 import api from "../api/axios"
 import ShopCard from "../components/ShopCard"
 import SkeletonGrid from "../components/Skeleton"   
 import useFavorites from "../utils/useFavorites"
 import { useLang } from "../context/LanguageContext"
+import useRefreshData from "../utils/useRefreshData"
 
 export default function Favorites() {
     const { t } = useLang()
     const { ids } = useFavorites()
-    const [shops, setShops] = useState([])
-    const [loading, setLoading] = useState(true)
-
-    useEffect(() => {
-        api.get("/shops")
-            .then((r) => setShops(r.data))
-            .catch(() => {})
-            .finally(() => setLoading(false))
-    }, [])
+    const { data: shops = [], loading } = useRefreshData((config) =>
+        api.get("/shops", config).then(({ data }) => data))
 
     const list = shops.filter((s) => ids.includes(s._id))
 

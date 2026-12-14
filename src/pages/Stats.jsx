@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react"
 import { Link } from "react-router-dom"
 import api from "../api/axios"
 import { useLang } from "../context/LanguageContext"
 import Icon from "../components/Icon"
 import TakoLoader from "../components/TakoLoader"
+import useRefreshData from "../utils/useRefreshData"
 
 // a simple bar chart made with plain HTML and CSS
 function BarChart({ data, labelKey }) {
@@ -34,16 +34,8 @@ function Empty({ text }) {
 
 export default function Stats() {
     const { t } = useLang()
-    const [stats, setStats] = useState(null)
-    const [loading, setLoading] = useState(true)
-
-    useEffect(() => {
-        api
-            .get("/stats/my")
-            .then((res) => setStats(res.data))
-            .catch(() => setStats(null))
-            .finally(() => setLoading(false))
-    }, [])
+    const { data: stats, loading } = useRefreshData((config) =>
+        api.get("/stats/my", config).then(({ data }) => data))
 
     if (loading) {
         return (

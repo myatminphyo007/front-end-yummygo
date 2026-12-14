@@ -6,6 +6,8 @@ import { useLang } from "../context/LanguageContext"
 import { useToast } from "../context/ToastContext"
 import StarRating from "../components/StarRating"
 import Icon from "../components/Icon"
+import useRefreshData from "../utils/useRefreshData"
+import useVisibleRefresh from "../utils/useVisibleRefresh"
 
 export default function Profile() {
     const { user, updateUser } = useAuth()
@@ -13,8 +15,6 @@ export default function Profile() {
     const { t } = ctx
     const lang = ctx.lang || ctx.language || ctx.locale || "en"
     const { showToast } = useToast()
-    const [shop, setShop] = useState(null)
-    const [reservations, setReservations] = useState([])
 
     // edit name and photo
     const [editing, setEditing] = useState(false)
@@ -45,14 +45,26 @@ export default function Profile() {
         return () => clearTimeout(id)
     }, [pwWait])
 
-    useEffect(() => {
-        if (user.role === "owner") {
-            api.get("/shops/my").then((res) => setShop(res.data)).catch(() => setShop(null))
+    const endpoint = { owner: "/shops/my", customer: "/reservations/my" }[user.role]
+    const { data } = useRefreshData((config) => api.get(endpoint, config).then(({ data }) => data), {
+        key: endpoint,
+        paused: !endpoint,
+    })
+    const shop = user.role === "owner" ? data : null
+    const reservations = user.role === "customer" ? data ?? [] : []
+
+    useVisibleRefresh(async (signal) => {
+        try {
+            const { data: profile } = await api.get("/auth/profile", { signal, background: true })
+            if (signal.aborted || profile._id !== (user._id ?? user.id)) return
+            const { name, profileImage, email, role } = profile
+            if (name !== user.name || profileImage !== user.profileImage || email !== user.email || role !== user.role) {
+                updateUser({ name, profileImage, email, role })
+            }
+        } catch {
+            // Keep the current profile while the server is unavailable.
         }
-        if (user.role === "customer") {
-            api.get("/reservations/my").then((res) => setReservations(res.data))
-        }
-    }, [user.role])
+    }, { key: user, paused: saving })
 
     const active = reservations.filter((r) => r.status === "pending" || r.status === "approved")
 

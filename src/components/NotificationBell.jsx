@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import api from "../api/axios"
 import { useLang } from "../context/LanguageContext"
+import useRefreshData from "../utils/useRefreshData"
 
 // "2 min ago" style text
 const timeAgo = (dateString, t) => {
@@ -16,26 +17,11 @@ const timeAgo = (dateString, t) => {
 export default function NotificationBell() {
     const { t } = useLang()
     const navigate = useNavigate()
-    const [list, setList] = useState([])
-    const [unread, setUnread] = useState(0)
+    const { data, refresh: load } = useRefreshData((config) =>
+        api.get("/notifications", config).then(({ data }) => data), { interval: 15_000 })
+    const { list = [], unread = 0 } = data ?? {}
     const [open, setOpen] = useState(false)
     const boxRef = useRef(null)
-
-    const load = () =>
-        api
-            .get("/notifications")
-            .then((res) => {
-                setList(res.data.list)
-                setUnread(res.data.unread)
-            })
-            .catch(() => {})
-
-    // check for new messages every 15 seconds
-    useEffect(() => {
-        load()
-        const timer = setInterval(load, 15000)
-        return () => clearInterval(timer)
-    }, [])
 
     // close when clicking outside
     useEffect(() => {

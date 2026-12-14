@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react"
 import { Link, useParams } from "react-router-dom"
 import api from "../api/axios"
 import { useAuth } from "../context/AuthContext"
@@ -6,26 +5,15 @@ import { useLang } from "../context/LanguageContext"
 import { Avatar } from "../components/PetFace"
 import TakoLoader from "../components/TakoLoader"
 import { artSrc } from "../utils/petArt"
+import useRefreshData from "../utils/useRefreshData"
 
 export default function CustomerProfile() {
     const { id } = useParams()
     const { user } = useAuth()
     const { lang, t } = useLang()
-    const [result, setResult] = useState(null)
-
-    useEffect(() => {
-        const controller = new AbortController()
-        api.get(`/pet/customers/${encodeURIComponent(id)}`, { signal: controller.signal })
-            .then(({ data }) => setResult({ id, data }))
-            .catch((error) => {
-                if (controller.signal.aborted) return
-                setResult({ id, error: error.response?.status === 404 ? "ranking.profileMissing" : "ranking.profileError" })
-            })
-        return () => controller.abort()
-    }, [id])
-
-    const current = result?.id === id ? result : null
-    const customer = current?.data
+    const { data: customer, loading, error } = useRefreshData((config) =>
+        api.get(`/pet/customers/${encodeURIComponent(id)}`, config).then(({ data }) => data), { key: id })
+    const errorKey = error?.response?.status === 404 ? "ranking.profileMissing" : "ranking.profileError"
     const isMine = id === user?._id
 
     return (
@@ -33,8 +21,8 @@ export default function CustomerProfile() {
             <div className="section-title">
                 <h2>{t("ranking.customerProfile")}</h2>
             </div>
-            {!current && <TakoLoader size={64} label={t("stalls.loading")} />}
-            {current?.error && <p className="empty" role="alert">{t(current.error)}</p>}
+            {loading && <TakoLoader size={64} label={t("stalls.loading")} />}
+            {error && <p className="empty" role="alert">{t(errorKey)}</p>}
             {customer && (
                 <div className="panel customer-profile">
                     <div className="customer-profile-art">

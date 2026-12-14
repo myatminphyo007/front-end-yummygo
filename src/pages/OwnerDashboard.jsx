@@ -6,24 +6,36 @@ import RequestManager from "../components/RequestManager"
 import CouponManager from "../components/CouponManager"
 import SlotManager from "../components/SlotManager"
 import MenuManager from "../components/MenuManager"
+import useRefreshData from "../utils/useRefreshData"
 
-const EMPTY_FORM = { festival: "", name: "", category: "", description: "", locationNote: "" }
 const MAX_GALLERY = 3
 
 export default function OwnerDashboard() {
     const { showToast } = useToast()
     const { t } = useLang()
-    const [shop, setShop] = useState(null)
-    const [festivals, setFestivals] = useState([])
-    const [loading, setLoading] = useState(true)
-    const [form, setForm] = useState(EMPTY_FORM)
-    const [stampRally, setStampRally] = useState(false)
-    const [stampsNeeded, setStampsNeeded] = useState(3)
-    const [rewardName, setRewardName] = useState("")
+    const { data: shop, loading, refresh: loadShop } = useRefreshData((config) =>
+        api.get("/shops/my", config).then(({ data }) => data))
+    const { data: festivals = [] } = useRefreshData((config) =>
+        api.get("/festivals", config).then(({ data }) => data))
+    const [draft, setDraft] = useState({})
     const [image, setImage] = useState(null)
-    const [keepGallery, setKeepGallery] = useState([])
     const [newGallery, setNewGallery] = useState([])
     const [error, setError] = useState("")
+    const [saving, setSaving] = useState(false)
+
+    const { stampRally, stampsNeeded, rewardName, removedPhotos, ...form } = {
+        festival: shop?.festival?._id || "",
+        name: shop?.name || "",
+        category: shop?.category || "",
+        description: shop?.description || "",
+        locationNote: shop?.locationNote || "",
+        stampRally: Boolean(shop?.stampRally),
+        stampsNeeded: shop?.stampsNeeded || 3,
+        rewardName: shop?.rewardName || "",
+        removedPhotos: [],
+        ...draft,
+    }
+    const keepGallery = (shop?.gallery || []).filter((url) => !removedPhotos.includes(url))
 
     // small previews of the photos that were just chosen
     const newPreviews = useMemo(
@@ -34,33 +46,8 @@ export default function OwnerDashboard() {
         return () => newPreviews.forEach((url) => URL.revokeObjectURL(url))
     }, [newPreviews])
 
-    const loadShop = () =>
-        api
-            .get("/shops/my")
-            .then((res) => {
-                setShop(res.data)
-                setForm({
-                    festival: res.data.festival?._id || "",
-                    name: res.data.name || "",
-                    category: res.data.category || "",
-                    description: res.data.description || "",
-                    locationNote: res.data.locationNote || "",
-                })
-                setStampRally(!!res.data.stampRally)
-                setStampsNeeded(res.data.stampsNeeded || 3)
-                setRewardName(res.data.rewardName || "")
-                setKeepGallery(res.data.gallery || [])
-                setNewGallery([])
-            })
-            .catch(() => setShop(null))
-            .finally(() => setLoading(false))
-
-    useEffect(() => {
-        loadShop()
-        api.get("/festivals").then((res) => setFestivals(res.data))
-    }, [])
-
-    const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value })
+    const editField = (name, value) => setDraft((current) => ({ ...current, [name]: value }))
+    const handleChange = (e) => editField(e.target.name, e.target.value)
 
     const slotsLeft = MAX_GALLERY - keepGallery.length - newGallery.length
 
@@ -74,7 +61,9 @@ export default function OwnerDashboard() {
 
     const handleSubmit = async (e) => {
         e.preventDefault()
+        if (saving) return
         setError("")
+        setSaving(true)
         try {
             const data = new FormData()
             Object.entries(form).forEach(([key, value]) => data.append(key, value))
@@ -89,32 +78,34 @@ export default function OwnerDashboard() {
             else await api.post("/shops", data)
 
             showToast(shop ? t("owner.updated") : t("owner.created"))
-            setImage(null)
-            loadShop()
+            await loadShop()
+            setDraft((current) => current === draft ? {} : current)
+            setImage((current) => current === image ? null : current)
+            setNewGallery((current) => current === newGallery ? [] : current)
         } catch (err) {
             setError(err.response?.data?.message || "Could not save stall")
+        } finally {
+            setSaving(false)
         }
     }
 
     const handleDelete = async () => {
-        if (!window.confirm(t("owner.confirmDelete", { name: shop.name }))) return
+        if (saving || !window.confirm(t("owner.confirmDelete", { name: shop.name }))) return
 
+        setSaving(true)
         try {
             await api.delete("/shops/my")
             showToast(t("owner.deleted"))
 
-            // back to an empty "create your stall" form
-            setShop(null)
-            setForm(EMPTY_FORM)
-            setStampRally(false)
-            setStampsNeeded(3)
-            setRewardName("")
+            await loadShop()
+            setDraft({})
             setImage(null)
-            setKeepGallery([])
             setNewGallery([])
             setError("")
         } catch (err) {
             showToast(err.response?.data?.message || "Could not delete stall")
+        } finally {
+            setSaving(false)
         }
     }
 
@@ -178,7 +169,7 @@ export default function OwnerDashboard() {
                                 <button
                                     type="button"
                                     title={t("owner.removePhoto")}
-                                    onClick={() => setKeepGallery(keepGallery.filter((u) => u !== url))}
+                                    onClick={() => editField("removedPhotos", [...removedPhotos, url])}
                                 >
                                     ×
                                 </button>
@@ -243,7 +234,7 @@ export default function OwnerDashboard() {
                     <input
                         type="checkbox"
                         checked={stampRally}
-                        onChange={(e) => setStampRally(e.target.checked)}
+                        onChange={(e) => editField("stampRally", e.target.checked)}
                         style={{ width: 22, height: 22, margin: 0 }}
                     />
                     <span>
@@ -262,7 +253,7 @@ export default function OwnerDashboard() {
                                 min="1"
                                 max="20"
                                 value={stampsNeeded}
-                                onChange={(e) => setStampsNeeded(e.target.value)}
+                                onChange={(e) => editField("stampsNeeded", e.target.value)}
                                 required
                             />
                         </label>
@@ -272,7 +263,7 @@ export default function OwnerDashboard() {
                             <input
                                 value={rewardName}
                                 placeholder={t("owner.rewardHint")}
-                                onChange={(e) => setRewardName(e.target.value)}
+                                onChange={(e) => editField("rewardName", e.target.value)}
                                 required
                             />
                         </label>
@@ -280,22 +271,22 @@ export default function OwnerDashboard() {
                 )}
 
                 <div className="full">
-                    <button className="btn" type="submit">
+                    <button className="btn" type="submit" disabled={saving}>
                         {shop ? t("owner.save") : t("owner.create")}
                     </button>
                 </div>
             </form>
 
-            {shop && <RequestManager />}
-            {shop && shop.stampRally && <CouponManager />}
-            {shop && <SlotManager shop={shop} />}
-            {shop && <MenuManager shop={shop} />}
+            {shop && <RequestManager key={shop._id} />}
+            {shop?.stampRally && <CouponManager key={shop._id} />}
+            {shop && <SlotManager key={shop._id} shop={shop} />}
+            {shop && <MenuManager key={shop._id} shop={shop} />}
 
             {shop && (
                 <div className="danger-zone">
                     <h3>⚠ {t("owner.dangerTitle")}</h3>
                     <p className="muted">{t("owner.deleteHint")}</p>
-                    <button className="btn danger" onClick={handleDelete}>
+                    <button className="btn danger" onClick={handleDelete} disabled={saving}>
                         🗑 {t("owner.delete")}
                     </button>
                 </div>

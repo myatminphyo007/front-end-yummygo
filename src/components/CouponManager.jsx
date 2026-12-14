@@ -2,36 +2,38 @@ import { useState } from "react"
 import api from "../api/axios"
 import { useToast } from "../context/ToastContext"
 import { useLang } from "../context/LanguageContext"
+import useRefreshData from "../utils/useRefreshData"
 
 export default function CouponManager() {
     const { showToast } = useToast()
     const { t } = useLang()
     const [code, setCode] = useState("")
-    const [coupon, setCoupon] = useState(null)
-    const [notFound, setNotFound] = useState(false)
+    const [lookup, setLookup] = useState("")
+    const [using, setUsing] = useState(false)
+    const { data: coupon, error, refresh } = useRefreshData((config) =>
+        api.get(`/reservations/coupon/${encodeURIComponent(lookup)}`, config).then(({ data }) => data), {
+        key: lookup,
+        paused: !lookup,
+    })
 
-    const handleFind = async (e) => {
+    const handleFind = (e) => {
         e.preventDefault()
-        setNotFound(false)
-        setCoupon(null)
-
-        if (!code.trim()) return
-
-        try {
-            const { data } = await api.get(`/reservations/coupon/${code.trim().toUpperCase()}`)
-            setCoupon(data)
-        } catch (err) {
-            setNotFound(true)
-        }
+        const next = code.trim().toUpperCase()
+        if (next && next === lookup) refresh()
+        else setLookup(next)
     }
 
     const handleUse = async () => {
+        if (using) return
+        setUsing(true)
         try {
-            const { data } = await api.put(`/reservations/coupon/${coupon._id}/use`)
+            await api.put(`/reservations/coupon/${coupon._id}/use`)
             showToast(t("coupon.usedDone"))
-            setCoupon({ ...coupon, status: data.status, usedAt: data.usedAt })
         } catch (err) {
             showToast(err.response?.data?.message || "Could not use coupon")
+        } finally {
+            await refresh()
+            setUsing(false)
         }
     }
 
@@ -50,7 +52,7 @@ export default function CouponManager() {
                 <button className="btn" type="submit">{t("coupon.find")}</button>
             </form>
 
-            {notFound && <div className="empty">{t("coupon.notFound")}</div>}
+            {error && <div className="empty">{t("coupon.notFound")}</div>}
 
             {coupon && (
                 <div className="coupon-card">
@@ -68,7 +70,7 @@ export default function CouponManager() {
 
                     {coupon.status === "active" && (
                         <div style={{ marginTop: 16 }}>
-                            <button className="btn" onClick={handleUse}>
+                            <button className="btn" onClick={handleUse} disabled={using}>
                                 ✓ {t("coupon.use")}
                             </button>
                         </div>

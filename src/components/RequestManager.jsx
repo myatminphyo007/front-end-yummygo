@@ -1,8 +1,9 @@
-import { Fragment, useEffect, useState } from "react"
+import { Fragment, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import api from "../api/axios"
 import { useToast } from "../context/ToastContext"
 import { useLang } from "../context/LanguageContext"
+import useRefreshData from "../utils/useRefreshData"
 
 const FILTERS = ["pending", "offered", "approved", "completed", "noshow", "declined", "cancelled", "all"]
 const OPEN = ["pending", "approved", "offered"]
@@ -18,7 +19,8 @@ export default function RequestManager() {
     const { showToast } = useToast()
     const { t } = useLang()
     const navigate = useNavigate()
-    const [list, setList] = useState([])
+    const { data: list = [], refresh: load } = useRefreshData((config) =>
+        api.get("/reservations/shop", config).then(({ data }) => data))
     const [filter, setFilter] = useState("pending")
     const [code, setCode] = useState("")
 
@@ -26,12 +28,6 @@ export default function RequestManager() {
     const [suggestId, setSuggestId] = useState(null)
     const [sDate, setSDate] = useState("")
     const [sTime, setSTime] = useState("")
-
-    const load = () => api.get("/reservations/shop").then((res) => setList(res.data))
-
-    useEffect(() => {
-        load()
-    }, [])
 
     const setStatus = async (id, status) => {
         try {

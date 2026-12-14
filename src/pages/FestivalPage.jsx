@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { Link, useParams } from "react-router-dom"
 import api from "../api/axios"
 import { useLang } from "../context/LanguageContext"
 import ShopCard from "../components/ShopCard"
 import SkeletonGrid from "../components/Skeleton"
 import { dateOnly } from "../utils/festivalDates"
+import useRefreshData from "../utils/useRefreshData"
 
 // link, address or place name -> Google Maps link
 const festivalMapUrl = (festival) => {
@@ -17,32 +18,25 @@ const festivalMapUrl = (festival) => {
 export default function FestivalPage() {
     const { id } = useParams()
     const { t } = useLang()
-    const [festival, setFestival] = useState(null)
-    const [shops, setShops] = useState([])
     const [category, setCategory] = useState("ALL")
     const [search, setSearch] = useState("")
-    const [loading, setLoading] = useState(true)
-    const [notFound, setNotFound] = useState(false)
-
-    useEffect(() => {
-        setLoading(true)
-        Promise.all([api.get(`/festivals/${id}`), api.get("/shops", { params: { festival: id } })])
-            .then(([f, s]) => {
-                setFestival(f.data)
-                setShops(s.data)
-            })
-            .catch(() => setNotFound(true))
-            .finally(() => setLoading(false))
-    }, [id])
+    const { data, loading } = useRefreshData(async (config) => {
+        const [festival, shops] = await Promise.all([
+            api.get(`/festivals/${encodeURIComponent(id)}`, config),
+            api.get("/shops", { ...config, params: { festival: id } }),
+        ])
+        return { festival: festival.data, shops: shops.data }
+    }, { key: id })
 
     if (loading) return <div className="container"><SkeletonGrid /></div>
-    if (notFound || !festival)
+    if (!data)
         return (
             <div className="container">
                 <div className="empty">{t("festival.notFound")}</div>
             </div>
         )
 
+    const { festival, shops } = data
     const today = new Date().toLocaleDateString("sv-SE")
     const ended = dateOnly(festival.endDate) < today
 

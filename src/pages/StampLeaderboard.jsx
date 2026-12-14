@@ -4,41 +4,70 @@ import api from "../api/axios"
 import { useLang } from "../context/LanguageContext"
 import TakoLoader from "../components/TakoLoader"
 import { artSrc } from "../utils/petArt"
+import useVisibleRefresh from "../utils/useVisibleRefresh"
 
 export default function StampLeaderboard() {
     const { lang, t } = useLang()
     const [result, setResult] = useState(null)
     const [loadingMore, setLoadingMore] = useState(false)
     const [loadMoreError, setLoadMoreError] = useState(false)
-    const requestController = useRef(null)
+    const loadMoreController = useRef(null)
+    const pagesLoaded = useRef(1)
 
-    useEffect(() => {
-        const controller = new AbortController()
-        requestController.current = controller
-        api.get("/pet/leaderboard", { signal: controller.signal })
-            .then(({ data }) => setResult({ data }))
-            .catch(() => {
-                if (!controller.signal.aborted) setResult({ error: true })
-            })
-        return () => controller.abort()
-    }, [])
+    useEffect(() => () => loadMoreController.current?.abort(), [])
+
+    useVisibleRefresh(async (signal) => {
+        if (loadMoreController.current) return
+
+        const pageCount = pagesLoaded.current
+        const config = { signal, background: Boolean(result) }
+
+        try {
+            let { data } = await api.get("/pet/leaderboard", config)
+            const leaders = new Map(data.leaders.map((entry) => [entry.id, entry]))
+
+            // Each page needs the cursor from the updated page above it.
+            for (let page = 1; page < pageCount && data.nextCursor; page++) {
+                if (signal.aborted || loadMoreController.current || pagesLoaded.current !== pageCount) return
+                const response = await api.get("/pet/leaderboard", { ...config, params: { cursor: data.nextCursor } })
+                data = response.data
+                for (const entry of data.leaders) {
+                    if (!leaders.has(entry.id)) leaders.set(entry.id, entry)
+                }
+            }
+
+            if (!signal.aborted && !loadMoreController.current && pagesLoaded.current === pageCount) {
+                setResult({ data: { ...data, leaders: [...leaders.values()] } })
+            }
+        } catch {
+            if (!signal.aborted) setResult((previous) => previous ?? { error: true })
+        }
+    })
 
     const loadMore = async () => {
         const cursor = result?.data?.nextCursor
-        if (!cursor || loadingMore) return
+        if (!cursor || loadMoreController.current) return
 
-        const signal = requestController.current.signal
+        const controller = new AbortController()
+        const { signal } = controller
+        loadMoreController.current = controller
         setLoadingMore(true)
         setLoadMoreError(false)
 
         try {
             const { data } = await api.get("/pet/leaderboard", { params: { cursor }, signal })
-            setResult(({ data: previous }) => ({
-                data: { ...data, leaders: [...previous.leaders, ...data.leaders] },
-            }))
+            if (signal.aborted) return
+
+            pagesLoaded.current += 1
+            setResult(({ data: previous }) => {
+                const knownIds = new Set(previous.leaders.map((entry) => entry.id))
+                const newLeaders = data.leaders.filter((entry) => !knownIds.has(entry.id))
+                return { data: { ...data, leaders: [...previous.leaders, ...newLeaders] } }
+            })
         } catch {
             if (!signal.aborted) setLoadMoreError(true)
         } finally {
+            loadMoreController.current = null
             if (!signal.aborted) setLoadingMore(false)
         }
     }

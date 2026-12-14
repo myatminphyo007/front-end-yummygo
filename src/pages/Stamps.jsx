@@ -1,33 +1,41 @@
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { Link } from "react-router-dom"
 import api from "../api/axios"
 import { useLang } from "../context/LanguageContext"
 import TakoLoader from "../components/TakoLoader"
 import Icon from "../components/Icon"
 import MascotPet from "../components/MascotPet"
+import useVisibleRefresh from "../utils/useVisibleRefresh"
 
 export default function Stamps() {
     const { t } = useLang()
-    const [cards, setCards] = useState([])
-    const [coupons, setCoupons] = useState([])
-    const [loading, setLoading] = useState(true)
+    const [result, setResult] = useState(null)
 
-    useEffect(() => {
-        api
-            .get("/reservations/stamps")
-            .then((res) => {
-                setCards(res.data.cards)
-                setCoupons(res.data.coupons)
-            })
-            .finally(() => setLoading(false))
-    }, [])
+    useVisibleRefresh(async (signal) => {
+        try {
+            const { data } = await api.get("/reservations/stamps", { signal, background: Boolean(result) })
+            if (!signal.aborted) setResult({ data })
+        } catch {
+            if (!signal.aborted) setResult((previous) => previous ?? { error: true })
+        }
+    })
 
-    if (loading)
+    if (!result)
         return (
             <div className="container">
                 <TakoLoader size={64} label={t("stalls.loading")} />
             </div>
         )
+
+    if (result.error) {
+        return (
+            <div className="container">
+                <p className="empty" role="alert">{t("stamps.loadError")}</p>
+            </div>
+        )
+    }
+
+    const { cards, coupons } = result.data
 
     return (
         <div className="container">

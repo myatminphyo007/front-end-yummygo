@@ -1,25 +1,21 @@
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import api from "../api/axios"
 import { useToast } from "../context/ToastContext"
 import { useLang } from "../context/LanguageContext"
 import { dateOnly } from "../utils/festivalDates"
+import useRefreshData from "../utils/useRefreshData"
 
 export default function SlotManager({ shop }) {
     const { showToast } = useToast()
     const { t } = useLang()
-    const [slots, setSlots] = useState([])
+    const { data: slots = [], refresh: load } = useRefreshData((config) =>
+        api.get(`/slots/shop/${shop._id}`, config).then(({ data }) => data), { key: shop._id })
     const [form, setForm] = useState({ date: "", time: "", capacity: 4 })
     const [error, setError] = useState("")
 
     // festival days (empty string = no limit, the server still checks)
     const minDate = dateOnly(shop?.festival?.startDate)
     const maxDate = dateOnly(shop?.festival?.endDate)
-
-    const load = () => api.get(`/slots/shop/${shop._id}`).then((res) => setSlots(res.data))
-
-    useEffect(() => {
-        load()
-    }, [])
 
     const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value })
 

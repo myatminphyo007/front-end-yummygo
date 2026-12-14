@@ -1,30 +1,19 @@
-import { useEffect, useState } from "react"
 import { Link, useParams } from "react-router-dom"
 import api from "../api/axios"
 import { useToast } from "../context/ToastContext"
 import { useLang } from "../context/LanguageContext"
 import PetFace, { Avatar } from "../components/PetFace"
 import usePetLooks from "../utils/usePetLooks"
+import useRefreshData from "../utils/useRefreshData"
 
 export default function Ticket() {
     const { code } = useParams()
     const { showToast } = useToast()
     const { t } = useLang()
-    const [reservation, setReservation] = useState(null)
-    const [loading, setLoading] = useState(true)
+    const { data: reservation, loading, refresh: load } = useRefreshData((config) =>
+        api.get(`/reservations/code/${encodeURIComponent(code)}`, config).then(({ data }) => data), { key: code })
     const looks = usePetLooks([reservation?.user?._id])
     const look = looks[reservation?.user?._id]
-
-    const load = () =>
-        api
-            .get(`/reservations/code/${code}`)
-            .then((res) => setReservation(res.data))
-            .catch(() => setReservation(null))
-            .finally(() => setLoading(false))
-
-    useEffect(() => {
-        load()
-    }, [code])
 
     const checkIn = async (result) => {
         try {

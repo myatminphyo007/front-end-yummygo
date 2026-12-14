@@ -1,39 +1,34 @@
-import { useEffect, useState } from "react"
+import { useSyncExternalStore } from "react"
 import api from "../api/axios"
+import { startVisibleRefresh } from "./useVisibleRefresh"
 
 // one shared copy of the crowd data for every card on the page
 let cache = {}
-let timer = null
+let watcher = null
 const listeners = new Set()
 
-const load = () =>
-    api
-        .get("/crowd")
-        .then((res) => {
-            cache = res.data
-            listeners.forEach((fn) => fn(cache))
-        })
-        .catch(() => {})
+async function load(signal) {
+    try {
+        const { data } = await api.get("/crowd", { signal, background: true })
+        if (signal.aborted) return
+        cache = data
+        listeners.forEach((notify) => notify())
+    } catch {
+        // Keep the last crowd report until the next update.
+    }
+}
+
+function subscribe(notify) {
+    listeners.add(notify)
+    if (!watcher) watcher = startVisibleRefresh(load)
+    return () => {
+        listeners.delete(notify)
+        if (listeners.size) return
+        watcher.stop()
+        watcher = null
+    }
+}
 
 export default function useCrowd() {
-    const [data, setData] = useState(cache)
-
-    useEffect(() => {
-        listeners.add(setData)
-        if (listeners.size === 1) {
-            load()
-            timer = setInterval(load, 60000) // refresh every minute
-        } else {
-            setData(cache)
-        }
-        return () => {
-            listeners.delete(setData)
-            if (listeners.size === 0) {
-                clearInterval(timer)
-                timer = null
-            }
-        }
-    }, [])
-
-    return data
+    return useSyncExternalStore(subscribe, () => cache)
 }

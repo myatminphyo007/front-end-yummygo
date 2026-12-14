@@ -1,34 +1,27 @@
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { useSearchParams } from "react-router-dom"
 import api from "../api/axios"
 import { useLang } from "../context/LanguageContext"
 import ShopCard from "../components/ShopCard"
+import useRefreshData from "../utils/useRefreshData"
 
 export default function Stalls() {
     const { t } = useLang()
     const [params] = useSearchParams()
-    const [shops, setShops] = useState([])
-    const [festivals, setFestivals] = useState([])
     const [festival, setFestival] = useState("")
     const [sort, setSort] = useState("newest")
     const [category, setCategory] = useState("ALL")
     const [search, setSearch] = useState(params.get("search") || "")
-    const [loading, setLoading] = useState(true)
+    const { data: festivals = [] } = useRefreshData((config) =>
+        api.get("/festivals", config).then(({ data }) => data))
 
-    useEffect(() => {
-        api.get("/festivals").then((res) => setFestivals(res.data))
-    }, [])
-
-    useEffect(() => {
-        setLoading(true)
+    const { data: shops = [], loading } = useRefreshData(async (config) => {
         const query = {}
         if (festival) query.festival = festival
         if (sort === "rating") query.sort = "rating"
-
-        api.get("/shops", { params: query })
-            .then((res) => setShops(res.data))
-            .finally(() => setLoading(false))
-    }, [festival, sort])
+        const { data } = await api.get("/shops", { ...config, params: query })
+        return data
+    }, { key: `${festival}:${sort}` })
 
     const categories = ["ALL", ...new Set(shops.map((s) => s.category).filter(Boolean))]
 

@@ -62,7 +62,7 @@ export default function Navbar() {
                 <SeasonSwitcher />
                 <LanguageSwitcher />
 
-                {user && user.role !== "admin" && <NotificationBell />}
+                {user && user.role !== "admin" && <NotificationBell key={user._id ?? user.id} />}
 
                 {user ? (
                     <div className="user-menu" ref={menuRef}>

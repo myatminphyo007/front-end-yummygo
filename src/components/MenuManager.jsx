@@ -1,21 +1,17 @@
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import api from "../api/axios"
 import { useToast } from "../context/ToastContext"
 import { useLang } from "../context/LanguageContext"
+import useRefreshData from "../utils/useRefreshData"
 
 export default function MenuManager({ shop }) {
     const { showToast } = useToast()
     const { t } = useLang()
-    const [items, setItems] = useState([])
+    const { data: items = [], refresh: load } = useRefreshData((config) =>
+        api.get(`/menu/shop/${shop._id}`, config).then(({ data }) => data), { key: shop._id })
     const [form, setForm] = useState({ name: "", description: "", price: "" })
     const [image, setImage] = useState(null)
     const [error, setError] = useState("")
-
-    const load = () => api.get(`/menu/shop/${shop._id}`).then((res) => setItems(res.data))
-
-    useEffect(() => {
-        load()
-    }, [])
 
     const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value })
 

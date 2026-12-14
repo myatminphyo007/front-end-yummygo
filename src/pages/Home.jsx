@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import api from "../api/axios"
 import { useLang } from "../context/LanguageContext"
 import { dateOnly } from "../utils/festivalDates"
 import { RING } from "../utils/season"
 import useSeason from "../utils/useSeason"
+import useRefreshData from "../utils/useRefreshData"
 import SkeletonGrid from "../components/Skeleton"
 import SeasonFX from "../components/SeasonFX"
 import Lanterns from "../components/Lanterns"
@@ -23,33 +24,28 @@ export default function Home() {
     const { t } = useLang()
     const { season } = useSeason()
     const [search, setSearch] = useState("")
-    const [festivals, setFestivals] = useState([])
-    const [counts, setCounts] = useState({})
-    const [loading, setLoading] = useState(true)
+    const { data, loading } = useRefreshData(async (config) => {
+        const [festivalsResponse, shopsResponse] = await Promise.all([
+            api.get("/festivals", config),
+            api.get("/shops", config),
+        ])
 
-    useEffect(() => {
-        Promise.all([api.get("/festivals"), api.get("/shops")])
-            .then(([f, s]) => {
-                // count stalls per festival
-                const c = {}
-                s.data.forEach((shop) => {
-                    const id = shop.festival?._id || shop.festival
-                    if (id) c[id] = (c[id] || 0) + 1
-                })
-                setCounts(c)
+        const counts = {}
+        for (const shop of shopsResponse.data) {
+            const id = shop.festival?._id || shop.festival
+            if (id) counts[id] = (counts[id] || 0) + 1
+        }
 
-                // running festivals first, ended ones last
-                const today = new Date().toLocaleDateString("sv-SE")
-                const list = [...f.data].sort((a, b) => {
-                    const ea = dateOnly(a.endDate) < today
-                    const eb = dateOnly(b.endDate) < today
-                    if (ea !== eb) return ea ? 1 : -1
-                    return dateOnly(a.startDate).localeCompare(dateOnly(b.startDate))
-                })
-                setFestivals(list)
-            })
-            .finally(() => setLoading(false))
-    }, [])
+        const today = new Date().toLocaleDateString("sv-SE")
+        const festivals = [...festivalsResponse.data].sort((a, b) => {
+            const endedA = dateOnly(a.endDate) < today
+            const endedB = dateOnly(b.endDate) < today
+            if (endedA !== endedB) return endedA ? 1 : -1
+            return dateOnly(a.startDate).localeCompare(dateOnly(b.startDate))
+        })
+        return { festivals, counts }
+    })
+    const { festivals = [], counts = {} } = data ?? {}
 
     const handleSearch = (e) => {
         e.preventDefault()

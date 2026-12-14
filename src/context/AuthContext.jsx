@@ -1,13 +1,29 @@
-import { createContext, useContext, useState } from "react"
+import { createContext, useContext, useEffect, useState } from "react"
 import api from "../api/axios"
 
 const AuthContext = createContext(null)
 
-export function AuthProvider({ children }) {
-    const [user, setUser] = useState(() => {
+function readUser() {
+    try {
         const saved = localStorage.getItem("user")
         return saved ? JSON.parse(saved) : null
-    })
+    } catch {
+        return null
+    }
+}
+
+export function AuthProvider({ children }) {
+    const [user, setUser] = useState(readUser)
+
+    useEffect(() => {
+        const syncUser = (event) => {
+            if (event.storageArea === localStorage && (event.key === "user" || event.key === null)) {
+                setUser(readUser())
+            }
+        }
+        window.addEventListener("storage", syncUser)
+        return () => window.removeEventListener("storage", syncUser)
+    }, [])
 
     const saveUser = (data) => {
         localStorage.setItem("token", data.token)
@@ -30,7 +46,9 @@ export function AuthProvider({ children }) {
 
     // change only some fields (name, photo) and keep the token
     const updateUser = (patch) => {
-        const next = { ...user, ...patch }
+        const stored = readUser()
+        if (!stored || (stored._id ?? stored.id) !== (user?._id ?? user?.id)) return
+        const next = { ...stored, ...patch }
         localStorage.setItem("user", JSON.stringify(next))
         setUser(next)
     }
