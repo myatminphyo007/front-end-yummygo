@@ -89,6 +89,7 @@ export default function ShopDetail() {
             let when = ""
 
             if (mode === "request") {
+                if (ended) return setBookError(t("shop.requestEnded"))
                 if (!reqDate || !reqTime) return setBookError(t("shop.chooseDateTime"))
 
                 const res = await api.post("/reservations/request", {
@@ -465,22 +466,27 @@ export default function ShopDetail() {
                                         </div>
                                     )}
 
-                                    {!ended && (
-                                        <button
-                                            type="button"
-                                            className="link-btn"
-                                            onClick={() => {
-                                                setMode("request")
-                                                setBookError("")
-                                            }}
-                                        >
-                                            🕐 {t("shop.requestTime")}
-                                        </button>
+                                    <button
+                                        type="button"
+                                        className="link-btn"
+                                        disabled={ended}
+                                        aria-describedby={ended ? "request-time-ended" : undefined}
+                                        onClick={() => {
+                                            setMode("request")
+                                            setBookError("")
+                                        }}
+                                    >
+                                        🕐 {t("shop.requestTime")}
+                                    </button>
+                                    {ended && (
+                                        <p className="muted" id="request-time-ended">{t("shop.requestEnded")}</p>
                                     )}
                                 </>
                             ) : (
                                 <div className="request-box">
-                                    <p className="muted" style={{ margin: "0 0 10px" }}>{t("shop.requestHint")}</p>
+                                    <p className="muted" style={{ margin: "0 0 10px" }}>
+                                        {t(ended ? "shop.requestEnded" : "shop.requestHint")}
+                                    </p>
                                     {range && (
                                         <p style={{ margin: "0 0 10px" }}>
                                             📅 {t("shop.festivalDays", { range })}
@@ -559,7 +565,7 @@ export default function ShopDetail() {
                                 <textarea rows="2" value={note} onChange={(e) => setNote(e.target.value)} />
                             </label>
 
-                            <button className="btn" type="submit" style={{ width: "100%" }}>
+                            <button className="btn" type="submit" disabled={mode === "request" && ended} style={{ width: "100%" }}>
                                 {mode === "request" ? t("shop.sendRequest") : t("shop.send")}
                             </button>
                         </form>
